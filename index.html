@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="description" content="Sistèm Jesyon Vant ak Envantè pou Entreprise Lakay - Nan Jacques, La Tortue, Nord-Ouest, Haïti">
+    <title>Entreprise Lakay | Jesyon Vant & Envantè (La Tortue)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+    <!-- Dynamic PWA Manifest Link (Injected via JS for single-file Windows 10/11 installability) -->
+    <link id="pwa-manifest" rel="manifest" href="">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        h1, h2, h3, .brand-font {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Custom scrollbar for clean Windows desktop look */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Scanner laser animation */
+        @keyframes scanLine {
+            0% { top: 8%; opacity: 0.2; }
+            50% { top: 88%; opacity: 1; }
+            100% { top: 8%; opacity: 0.2; }
+        }
+        .scanner-laser {
+            position: absolute;
+            left: 5%;
+            right: 5%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #10b981, #34d399, #10b981, transparent);
+            box-shadow: 0 0 12px #10b981;
+            animation: scanLine 2.4s infinite ease-in-out;
+            pointer-events: none;
+        }
+        /* Print Receipt Styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-receipt-area, #printable-receipt-area * {
+                visibility: visible;
+            }
+            #printable-receipt-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                padding: 10px;
+                background: white;
+                color: black;
+                font-family: 'Courier New', Courier, monospace;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- TOP HEADER / NAVIGATION BAR -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+                <!-- Business Branding -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-900/50 shrink-0">
+                        <i class="fa-solid fa-store text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Entreprise Lakay</h1>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> POS Aktif
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 flex items-center gap-1">
+                            <i class="fa-solid fa-location-dot text-emerald-400"></i>
+                            Nan Jacques, La Tortue, Nord-Ouest, Haïti
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Live Cash Drawer Pill (Always Visible) -->
+                <div class="flex items-center gap-3">
+                    <div onclick="switchTab('dashboard')" class="cursor-pointer bg-slate-800/90 hover:bg-slate-800 border border-emerald-500/40 rounded-xl px-3.5 py-2 flex items-center gap-3 transition shadow-inner">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                            <i class="fa-solid fa-vault"></i>
+                        </div>
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Kòb nan Kès la</div>
+                            <div id="header-cash-display" class="text-sm sm:text-base font-extrabold text-emerald-400">0.00 HTG</div>
+                        </div>
+                    </div>
+
+                    <!-- Windows 10/11 Install Button -->
+                    <button id="btn-install-windows" onclick="handleInstallClick()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-md transition flex items-center gap-2">
+                        <i class="fa-brands fa-windows text-base"></i>
+                        <span class="hidden md:inline">Enstale sou Windows 10/11</span>
+                        <span class="md:hidden">Enstale</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex space-x-1 sm:space-x-2 overflow-x-auto pb-2 pt-1">
+                <button onclick="switchTab('pos')" id="tab-pos" class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition whitespace-nowrap bg-emerald-600 text-white shadow">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Fè Vant (Kès & Kamera)</span>
+                </button>
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Tablo Bò & Kès</span>
+                </button>
+                <button onclick="switchTab('products')" id="tab-products" class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-boxes-stacked"></i>
+                    <span>Pwodwi & Envantè</span>
+                    <span id="badge-product-count" class="bg-slate-700 text-slate-200 text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('history')" id="tab-history" class="nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Istorik Vant yo</span>
+                    <span id="badge-sales-count" class="bg-slate-700 text-slate-200 text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- TOAST / NOTIFICATION BANNER -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- SECTION 1: POINT OF SALE (FÈ VANT AK KAMERA)               -->
+        <!-- ========================================================= -->
+        <section id="view-pos" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- LEFT COLUMN: CAMERA VISUAL RECOGNITION + PRODUCT GRID (7 cols) -->
+                <div class="lg:col-span-7 space-y-5">
+                    
+                    <!-- Camera Product Recognition Card -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="bg-slate-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 text-white">
+                                <span class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-camera"></i>
+                                </span>
+                                <div>
+                                    <h2 class="text-sm font-bold">Rekonèsans Pwodwi ak Kamera</h2>
+                                    <p class="text-[11px] text-slate-400">Mete pwodwi a devan kamera òdinatè a pou idantifye pri li otomatikman</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button id="btn-toggle-camera" onclick="togglePosCamera()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-video"></i>
+                                    <span id="btn-camera-text">Limen Kamera</span>
+                                </button>
+                                <button onclick="openSimulationModal()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold px-3 py-2 rounded-lg transition" title="Teste san kamera">
+                                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Tès Demo
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Camera Viewport & Live Match Result -->
+                        <div class="p-4 bg-slate-50">
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                                <!-- Video Box -->
+                                <div class="md:col-span-6 relative rounded-xl overflow-hidden bg-slate-900 aspect-video border-2 border-slate-300 flex items-center justify-center">
+                                    <video id="pos-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                                    <canvas id="pos-canvas" class="hidden"></canvas>
+                                    
+                                    <!-- Placeholder when camera is off -->
+                                    <div id="camera-placeholder" class="text-center p-4">
+                                        <i class="fa-solid fa-camera-retro text-3xl text-slate-500 mb-2"></i>
+                                        <p class="text-xs text-slate-300 font-medium">Kamera a etenn kounye a</p>
+                                        <p class="text-[11px] text-slate-400 mt-1">Klike sou <span class="text-emerald-400 font-semibold">"Limen Kamera"</span> pou eskane machandiz yo</p>
+                                    </div>
+
+                                    <!-- Active Scanner Overlay -->
+                                    <div id="camera-overlay" class="hidden absolute inset-0 pointer-events-none">
+                                        <div class="scanner-laser"></div>
+                                        <div class="absolute inset-4 border-2 border-emerald-400/60 rounded-lg"></div>
+                                        <span class="absolute top-2 left-2 bg-black/70 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> AP ANALIZE...
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Recognition Output Panel -->
+                                <div class="md:col-span-6 flex flex-col justify-between h-full space-y-3">
+                                    <div id="recognition-result-box" class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm min-h-[120px] flex flex-col justify-center">
+                                        <div class="text-center text-slate-400 text-xs">
+                                            <i class="fa-solid fa-barcode text-xl mb-1 block text-slate-300"></i>
+                                            Okenn pwodwi poko detekte devan kamera a.
+                                        </div>
+                                    </div>
+
+                                    <div class="flex gap-2">
+                                        <button onclick="scanSingleFrameNow()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                                            <i class="fa-solid fa-crosshairs text-emerald-400"></i>
+                                            Idantifye Kounye a
+                                        </button>
+                                        <button onclick="aiSmartIdentify()" id="btn-ai-scan" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5" title="Itilize Entèlijans Atifisyèl pou li etikèt oswa pwodwi a">
+                                            <i class="fa-solid fa-brain"></i>
+                                            Rekonèsans AI
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Product Search & Grid Selection -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-grip text-emerald-600"></i>
+                                Chwazi Pwodwi Dirèkteman
+                            </h3>
+                            <div class="relative flex-1 max-w-xs">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="pos-search-input" oninput="renderPosProductGrid()" placeholder="Chèche non oswa kòd bar..." class="w-full pl-8 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                        </div>
+
+                        <!-- Category Pills -->
+                        <div id="pos-category-filters" class="flex gap-1.5 overflow-x-auto pb-2 mb-3">
+                            <!-- Populated dynamically -->
+                        </div>
+
+                        <!-- Products Grid -->
+                        <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[380px] overflow-y-auto pr-1">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: CURRENT SALE CART & CHECKOUT (5 cols) -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-2xl shadow-md border border-slate-200 flex flex-col h-full sticky top-28">
+                        <!-- Cart Header -->
+                        <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-2xl">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                                    <i class="fa-solid fa-cart-shopping"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-slate-900 text-base">Panye Kliyan an</h2>
+                                    <p class="text-xs text-slate-500" id="cart-item-count-label">0 atik chwazi</p>
+                                </div>
+                            </div>
+                            <button onclick="clearCart()" class="text-xs text-rose-600 hover:text-rose-700 font-semibold px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Vide
+                            </button>
+                        </div>
+
+                        <!-- Cart Items List -->
+                        <div id="cart-items-container" class="p-4 flex-1 overflow-y-auto space-y-2.5 min-h-[240px] max-h-[340px]">
+                            <!-- Cart items injected here -->
+                        </div>
+
+                        <!-- Checkout Calculation Footer -->
+                        <div class="p-4 bg-slate-900 text-white rounded-b-2xl space-y-3">
+                            <div class="flex justify-between items-center text-slate-300 text-sm">
+                                <span>Sou-total:</span>
+                                <span id="cart-subtotal">0.00 HTG</span>
+                            </div>
+                            <div class="flex justify-between items-center border-t border-slate-700 pt-2">
+                                <span class="text-base font-bold">TOTAL POU PEYE:</span>
+                                <span id="cart-total" class="text-2xl font-extrabold text-emerald-400">0.00 HTG</span>
+                            </div>
+
+                            <!-- Cash Tendered & Change Calculation -->
+                            <div class="bg-slate-800 p-3 rounded-xl space-y-2.5 border border-slate-700">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Kòb Kliyan an Bay (HTG):</label>
+                                    <div class="flex gap-2">
+                                        <input type="number" id="cash-tendered-input" oninput="calculateChange()" placeholder="Antre montan an..." class="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-white font-bold text-base focus:outline-none focus:border-emerald-400">
+                                        <button onclick="setExactCash()" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-xs font-bold rounded-lg whitespace-nowrap">
+                                            Kòb Egzak
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between items-center pt-1">
+                                    <span class="text-xs font-semibold text-slate-300">Monnen pou remèt kliyan an:</span>
+                                    <span id="change-due-display" class="text-lg font-extrabold text-amber-400">0.00 HTG</span>
+                                </div>
+                            </div>
+
+                            <!-- Complete Sale CTA -->
+                            <button onclick="completeSale()" class="w-full py-3.5 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-base rounded-xl shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-circle-check text-lg"></i>
+                                <span>VALIDE VANT LAN & ANREJISTRE</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 2: DASHBOARD & CASH DRAWER (TABLO BÒ & KÈS)       -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="hidden space-y-6">
+            <!-- Hero Cash Drawer Banner -->
+            <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 rounded-2xl p-6 text-white shadow-lg border border-slate-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold mb-2">
+                        <i class="fa-solid fa-vault"></i> KÈS PRENSIPAL ENTREPRISE LAKAY
+                    </div>
+                    <h2 class="text-slate-300 text-sm font-semibold uppercase tracking-wider">Kantite Kòb ki nan Kès la Kounye a</h2>
+                    <div id="dash-cash-balance" class="text-4xl sm:text-5xl font-extrabold text-emerald-400 mt-1 tracking-tight">
+                        0.00 HTG
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2">
+                        Chak vant ki fèt ajoute lajan dirèkteman nan kès sa a. Ou kapab ajiste fond de kès la tou.
+                    </p>
+                </div>
+
+                <!-- Cash Drawer Actions -->
+                <div class="flex flex-wrap gap-3 w-full md:w-auto">
+                    <button onclick="openCashAdjustModal('add')" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-4 py-3 rounded-xl shadow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus-circle"></i> Ajoute Kòb nan Kès
+                    </button>
+                    <button onclick="openCashAdjustModal('withdraw')" class="flex-1 md:flex-none bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm px-4 py-3 rounded-xl shadow transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-minus-circle"></i> Retire Kòb (Depans)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Key Metrics Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Vant Jodi a</span>
+                        <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-money-bill-trend-up"></i></span>
+                    </div>
+                    <div id="dash-today-sales" class="text-2xl font-extrabold text-slate-900">0.00 HTG</div>
+                    <div id="dash-today-count" class="text-xs text-slate-500 mt-1">0 tranzaksyon jodi a</div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Total Tout Vant yo</span>
+                        <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-sack-dollar"></i></span>
+                    </div>
+                    <div id="dash-alltime-sales" class="text-2xl font-extrabold text-slate-900">0.00 HTG</div>
+                    <div id="dash-alltime-count" class="text-xs text-slate-500 mt-1">0 vant anrejistre</div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Pwodwi an Stòk</span>
+                        <span class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-boxes-stacked"></i></span>
+                    </div>
+                    <div id="dash-total-products" class="text-2xl font-extrabold text-slate-900">0</div>
+                    <div id="dash-total-units" class="text-xs text-slate-500 mt-1">0 inite disponib</div>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Alèt Stòk Ba</span>
+                        <span class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                    </div>
+                    <div id="dash-low-stock" class="text-2xl font-extrabold text-rose-600">0</div>
+                    <div class="text-xs text-slate-500 mt-1">Pwodwi ki gen mwens pase 5</div>
+                </div>
+            </div>
+
+            <!-- Two Column Summary: Recent Sales & Cash Drawer Logs -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Recent Sales -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i>
+                            Dènye Vant ki Fèt yo
+                        </h3>
+                        <button onclick="switchTab('history')" class="text-xs font-bold text-emerald-600 hover:underline">Wè tout &rarr;</button>
+                    </div>
+                    <div id="dash-recent-sales-list" class="space-y-3">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+
+                <!-- Cash Drawer Movements Log -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-book text-blue-600"></i>
+                            Jounal Mouvman Kès la
+                        </h3>
+                        <button onclick="exportBackupJSON()" class="text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 px-3 py-1.5 rounded-lg">
+                            <i class="fa-solid fa-download mr-1"></i> Sovgad Done
+                        </button>
+                    </div>
+                    <div id="dash-cash-logs-list" class="space-y-2.5 max-h-[300px] overflow-y-auto">
+                        <!-- Dynamic -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 3: PRODUCT & INVENTORY MANAGEMENT (PWODWI YO)     -->
+        <!-- ========================================================= -->
+        <section id="view-products" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Jesyon Pwodwi ak Envantè</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Anrejistre pwodwi yo ak pri yo (HTG) epi pran foto yo pou rekonèsans kamera a.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <label class="cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-import"></i> Enpòte Sovgad
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                    <button onclick="openProductModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Ajoute Nouvo Pwodwi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="inventory-search" oninput="renderInventoryTable()" placeholder="Chèche pwodwi pa non, kategori oswa kòd bar..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+
+            <!-- Products Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                                <th class="py-3.5 px-4">Foto</th>
+                                <th class="py-3.5 px-4">Non Pwodwi</th>
+                                <th class="py-3.5 px-4">Kategori</th>
+                                <th class="py-3.5 px-4">Kòd Bar / SKU</th>
+                                <th class="py-3.5 px-4">Pri (HTG)</th>
+                                <th class="py-3.5 px-4">Stòk</th>
+                                <th class="py-3.5 px-4 text-right">Aksyon</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body" class="divide-y divide-slate-200 text-sm">
+                            <!-- Rows populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SECTION 4: SALES HISTORY (ISTORIK VANT YO)                -->
+        <!-- ========================================================= -->
+        <section id="view-history" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Istorik Tout Vant ki Fèt yo</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Chak vant anrejistre otomatikman ak nimewo resi, dat, lè, ak detay atik yo.</p>
+                </div>
+                <button onclick="exportSalesCSV()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel text-emerald-400"></i> Telechaje Rapò Excel (CSV)
+                </button>
+            </div>
+
+            <!-- Sales History Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                                <th class="py-3.5 px-4">N° Resi</th>
+                                <th class="py-3.5 px-4">Dat & Lè</th>
+                                <th class="py-3.5 px-4">Pwodwi Vann yo</th>
+                                <th class="py-3.5 px-4">Total (HTG)</th>
+                                <th class="py-3.5 px-4">Kòb Resevwa</th>
+                                <th class="py-3.5 px-4">Monnen Remèt</th>
+                                <th class="py-3.5 px-4 text-right">Resi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-history-body" class="divide-y divide-slate-200 text-sm">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: ADD / EDIT PRODUCT (AK FOTO KAMERA)              -->
+    <!-- ========================================================= -->
+    <div id="modal-product" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden my-8">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 id="modal-product-title" class="font-bold text-base">Ajoute yon Nouvo Pwodwi</h3>
+                <button onclick="closeProductModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="product-form" onsubmit="saveProduct(event)" class="p-5 space-y-4">
+                <input type="hidden" id="prod-id">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Non Pwodwi a *</label>
+                        <input type="text" id="prod-name" required placeholder="Ex: Diri Tchako 5kg, Lwil Bongou..." class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kategori *</label>
+                        <select id="prod-category" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                            <option value="Manje & Pwovizyon">Manje & Pwovizyon</option>
+                            <option value="Bwason">Bwason</option>
+                            <option value="Pwodwi Netwayaj">Pwodwi Netwayaj</option>
+                            <option value="Kosmetik & Ijyèn">Kosmetik & Ijyèn</option>
+                            <option value="Elektwonik & Akseswa">Elektwonik & Akseswa</option>
+                            <option value="Lòt">Lòt</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kòd Bar / SKU</label>
+                        <input type="text" id="prod-barcode" placeholder="Ex: EL-001" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Pri Vant (HTG) *</label>
+                        <input type="number" step="0.01" min="0" id="prod-price" required placeholder="0.00" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kantite nan Stòk *</label>
+                        <input type="number" min="0" id="prod-stock" required placeholder="10" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Product Photo Capture for Visual Recognition -->
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-slate-700">Foto Referans (Pou Rekonèsans Kamera)</label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="startRegCamera()" class="text-xs bg-slate-800 text-white px-2.5 py-1.5 rounded-lg font-semibold hover:bg-slate-700">
+                                <i class="fa-solid fa-camera mr-1"></i> Pran Foto
+                            </button>
+                            <label class="text-xs bg-white border border-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg font-semibold hover:bg-slate-100 cursor-pointer">
+                                <i class="fa-solid fa-upload mr-1"></i> Chwazi Fichye
+                                <input type="file" accept="image/*" onchange="handleProductImageUpload(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Live Webcam Capture Box inside Modal -->
+                    <div id="reg-camera-box" class="hidden space-y-2">
+                        <video id="reg-video" autoplay playsinline muted class="w-full h-40 object-cover rounded-lg bg-black"></video>
+                        <button type="button" onclick="captureRegPhoto()" class="w-full py-2 bg-emerald-600 text-white text-xs font-bold rounded-lg">
+                            <i class="fa-solid fa-camera-retro mr-1"></i> Klike Pou Pran Foto Pwodwi a
+                        </button>
+                    </div>
+
+                    <!-- Image Preview -->
+                    <div class="flex items-center gap-3">
+                        <img id="prod-image-preview" src="" alt="Aperçu" class="w-16 h-16 rounded-xl object-cover border border-slate-300 bg-white hidden">
+                        <div id="prod-image-empty" class="w-16 h-16 rounded-xl border border-dashed border-slate-300 bg-white flex items-center justify-center text-slate-400">
+                            <i class="fa-solid fa-image text-xl"></i>
+                        </div>
+                        <p class="text-[11px] text-slate-500 flex-1">
+                            Lè w anrejistre foto pwodwi a, sistèm kamera a ap kapab rekonèt li otomatikman lè w mete l devan òdinatè a.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Anile</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow">Anrejistre Pwodwi a</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: RECEIPT PREVIEW & PRINT (RESI VANT)              -->
+    <!-- ========================================================= -->
+    <div id="modal-receipt" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+                <span class="font-bold text-sm"><i class="fa-solid fa-receipt text-emerald-400 mr-1.5"></i> Resi Vant Ofisyèl</span>
+                <button onclick="closeReceiptModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <!-- Printable Receipt Content -->
+            <div id="printable-receipt-area" class="p-5 bg-white text-slate-900 font-mono text-xs space-y-3">
+                <div class="text-center border-b border-dashed border-slate-400 pb-3">
+                    <div class="font-extrabold text-base uppercase">ENTREPRISE LAKAY</div>
+                    <div>Nan Jacques, La Tortue</div>
+                    <div>Nord-Ouest, Haïti</div>
+                    <div class="mt-1 text-[11px]" id="rec-date">Dat: --/--/----</div>
+                    <div class="font-bold" id="rec-id">Resi #: EL-0000</div>
+                </div>
+
+                <div id="rec-items" class="space-y-1.5 border-b border-dashed border-slate-400 pb-3">
+                    <!-- Items -->
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex justify-between font-bold text-sm">
+                        <span>TOTAL:</span>
+                        <span id="rec-total">0.00 HTG</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>Kòb Resevwa:</span>
+                        <span id="rec-paid">0.00 HTG</span>
+                    </div>
+                    <div class="flex justify-between font-bold">
+                        <span>Monnen Remèt:</span>
+                        <span id="rec-change">0.00 HTG</span>
+                    </div>
+                </div>
+
+                <div class="text-center border-t border-dashed border-slate-400 pt-3 text-[11px]">
+                    Mèsi paske ou achte nan Entreprise Lakay!<br>
+                    Bonjou / Bonswa La Tortue!
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex gap-2">
+                <button onclick="window.print()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-print"></i> Enprime Resi
+                </button>
+                <button onclick="closeReceiptModal()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs">
+                    Fèmen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: CASH DRAWER ADJUSTMENT (AJISTE KÒB NAN KÈS)      -->
+    <!-- ========================================================= -->
+    <div id="modal-cash" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 id="modal-cash-title" class="font-bold text-base">Ajoute Kòb nan Kès la</h3>
+                <button onclick="closeCashAdjustModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="submitCashAdjustment(event)" class="p-5 space-y-4">
+                <input type="hidden" id="cash-adjust-type">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Montan an Goud (HTG) *</label>
+                    <input type="number" step="0.01" min="1" id="cash-adjust-amount" required placeholder="Ex: 5000" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base font-bold focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Rezon / Deskripsyon *</label>
+                    <input type="text" id="cash-adjust-note" required placeholder="Ex: Fond de kès maten, Depans transpò..." class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeCashAdjustModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Anile</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Konfime</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: WINDOWS 10 / 11 INSTALLATION GUIDE               -->
+    <!-- ========================================================= -->
+    <div id="modal-windows-install" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+            <div class="bg-blue-600 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-brands fa-windows text-2xl"></i>
+                    <h3 class="font-bold text-base">Enstale Entreprise Lakay sou Windows 10 / 11</h3>
+                </div>
+                <button onclick="document.getElementById('modal-windows-install').classList.add('hidden')" class="text-blue-100 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4 text-sm text-slate-700">
+                <p class="font-medium text-slate-800">
+                    Aplikasyon sa a fèt kòm yon <strong>Progressive Web App (PWA)</strong> pou li ka enstale dirèkteman sou òdinatè Windows 10 oswa Windows 11 ou, parèt sou biwo a (Desktop), epi mache menm lè pa gen entènèt:
+                </p>
+                <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <div>
+                            <strong class="text-slate-900">Nan Google Chrome oswa Microsoft Edge:</strong>
+                            <p class="text-xs text-slate-600 mt-0.5">Gade anlè adwat nan ba adrès navigatè a (kote adrès sit la ye a), w ap wè yon ti ikòn òdinatè ak yon flèch (<i class="fa-solid fa-download"></i> oswa <i class="fa-solid fa-desktop"></i>) ki rele <strong>"Install Entreprise Lakay"</strong>.</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <div>
+                            <strong class="text-slate-900">Oswa nan Meni Navigatè a (3 pwen yo ⋮):</strong>
+                            <p class="text-xs text-slate-600 mt-0.5">Klike sou <strong>Apps &rarr; Install this site as an app</strong> (nan Edge) oswa <strong>Save and share &rarr; Install page as app</strong> (nan Chrome).</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                        <div>
+                            <strong class="text-slate-900">Kreye Rakousi sou Biwo Windows la:</strong>
+                            <p class="text-xs text-slate-600 mt-0.5">Koche kaz <strong>"Create Desktop Shortcut"</strong> pou w ka ouvri Entreprise Lakay dirèkteman sou ekran Windows 10/11 ou chak maten!</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="document.getElementById('modal-windows-install').classList.add('hidden')" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs">
+                        Mwen Konprann
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 5: CAMERA DEMO / SIMULATION SELECTOR                -->
+    <!-- ========================================================= -->
+    <div id="modal-simulation" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-sm"><i class="fa-solid fa-wand-magic-sparkles text-emerald-400 mr-1.5"></i> Simile Rekonèsans Kamera</h3>
+                <button onclick="document.getElementById('modal-simulation').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-3">
+                <p class="text-xs text-slate-600">Chwazi yon pwodwi anba a pou w wè kijan kamera a idantifye li otomatikman epi afiche pri li:</p>
+                <div id="simulation-product-list" class="space-y-2 max-h-64 overflow-y-auto">
+                    <!-- Dynamic -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION LOGIC & STATE MANAGEMENT                      -->
+    <!-- ========================================================= -->
+    <script>
+        // -------------------------------------------------------------
+        // 1. PWA MANIFEST & SERVICE WORKER SETUP (WINDOWS 10/11)
+        // -------------------------------------------------------------
+        let deferredInstallPrompt = null;
+
+        function setupPWA() {
+            // Create SVG App Icon dynamically
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="100" fill="#059669"/><path fill="#ffffff" d="M128 160h256l32 96H96l32-96zm-16 128h288v128a32 32 0 0 1-32 32H144a32 32 0 0 1-32-32V288zm96 48v64h96v-64h-96z"/></svg>`;
+            const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+
+            const manifest = {
+                name: "Entreprise Lakay - POS & Jesyon Biznis",
+                short_name: "Entreprise Lakay",
+                description: "Sistèm Vant ak Envantè pou Entreprise Lakay, Nan Jacques, La Tortue, Haïti",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#0f172a",
+                theme_color: "#059669",
+                icons: [
+                    { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+                    { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(manifestBlob));
+
+            // Register Service Worker for offline caching if supported over HTTPS/localhost
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                const swCode = `
+                    const CACHE_NAME = 'entreprise-lakay-v1';
+                    self.addEventListener('install', (e) => { self.skipWaiting(); });
+                    self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                    });
+                `;
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        async function handleInstallClick() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast("Entreprise Lakay ap enstale sou Windows!", "success");
+                }
+                deferredInstallPrompt = null;
+            } else {
+                document.getElementById('modal-windows-install').classList.remove('hidden');
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 2. DATA STATE & LOCALSTORAGE PERSISTENCE
+        // -------------------------------------------------------------
+        const STORAGE_KEYS = {
+            PRODUCTS: 'el_latortue_products_v1',
+            SALES: 'el_latortue_sales_v1',
+            CASH: 'el_latortue_cash_v1',
+            CASH_LOGS: 'el_latortue_cash_logs_v1'
+        };
+
+        // Default Haitian products for immediate testing in La Tortue
+        const DEFAULT_PRODUCTS = [
+            { id: 'p1', name: 'Diri Tchako (5kg)', category: 'Manje & Pwovizyon', barcode: 'EL-1001', price: 650, stock: 25, image: '', signature: [215, 205, 185] },
+            { id: 'p2', name: 'Lwil Bongou (1 Lit)', category: 'Manje & Pwovizyon', barcode: 'EL-1002', price: 325, stock: 18, image: '', signature: [235, 195, 45] },
+            { id: 'p3', name: 'Sik Blanchi (1 Liv)', category: 'Manje & Pwovizyon', barcode: 'EL-1003', price: 85, stock: 40, image: '', signature: [240, 240, 245] },
+            { id: 'p4', name: 'Pwa Nwa (1 Mamit)', category: 'Manje & Pwovizyon', barcode: 'EL-1004', price: 350, stock: 14, image: '', signature: [45, 40, 50] },
+            { id: 'p5', name: 'Savon Lave (Brik)', category: 'Pwodwi Netwayaj', barcode: 'EL-1005', price: 75, stock: 30, image: '', signature: [60, 140, 210] },
+            { id: 'p6', name: 'Ji Toro / Malt', category: 'Bwason', barcode: 'EL-1006', price: 125, stock: 24, image: '', signature: [180, 45, 45] },
+            { id: 'p7', name: 'Farin Frans (1 Liv)', category: 'Manje & Pwovizyon', barcode: 'EL-1007', price: 90, stock: 4, image: '', signature: [235, 225, 200] },
+            { id: 'p8', name: 'Pat Tomat (Bwat)', category: 'Manje & Pwovizyon', barcode: 'EL-1008', price: 110, stock: 22, image: '', signature: [210, 35, 35] }
+        ];
+
+        let state = {
+            products: [],
+            sales: [],
+            cashBalance: 5000, // Initial opening drawer cash
+            cashLogs: [],
+            cart: [],
+            selectedCategory: 'Tout',
+            posStream: null,
+            regStream: null,
+            scanInterval: null,
+            lastDetectedId: null
+        };
+
+        function loadState() {
+            try {
+                const savedProds = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+                const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
+                const savedCash = localStorage.getItem(STORAGE_KEYS.CASH);
+                const savedLogs = localStorage.getItem(STORAGE_KEYS.CASH_LOGS);
+
+                state.products = savedProds ? JSON.parse(savedProds) : [...DEFAULT_PRODUCTS];
+                state.sales = savedSales ? JSON.parse(savedSales) : [];
+                state.cashBalance = savedCash !== null ? parseFloat(savedCash) : 5000;
+                state.cashLogs = savedLogs ? JSON.parse(savedLogs) : [
+                    { id: Date.now(), type: 'in', amount: 5000, note: 'Fond de kès ouvèti (Entreprise Lakay)', date: new Date().toISOString() }
+                ];
+
+                if (!savedProds) saveState();
+            } catch (err) {
+                console.error("Erè chajman done:", err);
+                state.products = [...DEFAULT_PRODUCTS];
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+            localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
+            localStorage.setItem(STORAGE_KEYS.CASH, state.cashBalance.toString());
+            localStorage.setItem(STORAGE_KEYS.CASH_LOGS, JSON.stringify(state.cashLogs));
+            updateAllUI();
+        }
+
+        function formatHTG(amount) {
+            return Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' HTG';
+        }
+
+        function formatDateTime(isoString) {
+            const d = new Date(isoString);
+            return d.toLocaleDateString('fr-HT') + ' ' + d.toLocaleTimeString('fr-HT', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // -------------------------------------------------------------
+        // 3. NAVIGATION & TABS
+        // -------------------------------------------------------------
+        function switchTab(tabName) {
+            const views = ['pos', 'dashboard', 'products', 'history'];
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
+                const btn = document.getElementById(`tab-${v}`);
+                if (v === tabName) {
+                    btn.className = "nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition whitespace-nowrap bg-emerald-600 text-white shadow";
+                } else {
+                    btn.className = "nav-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap text-slate-300 hover:bg-slate-800 hover:text-white";
+                }
+            });
+
+            if (tabName === 'dashboard') renderDashboard();
+            if (tabName === 'products') renderInventoryTable();
+            if (tabName === 'history') renderSalesHistory();
+            if (tabName === 'pos') renderPosProductGrid();
+        }
+
+        function updateAllUI() {
+            document.getElementById('header-cash-display').textContent = formatHTG(state.cashBalance);
+            document.getElementById('badge-product-count').textContent = state.products.length;
+            document.getElementById('badge-sales-count').textContent = state.sales.length;
+            renderPosCategories();
+            renderPosProductGrid();
+            renderCart();
+            renderDashboard();
+            renderInventoryTable();
+            renderSalesHistory();
+        }
+
+        // -------------------------------------------------------------
+        // 4. CAMERA VISUAL PRODUCT RECOGNITION ENGINE
+        // -------------------------------------------------------------
+        // Compute average RGB color signature of an image or video frame center
+        function extractColorSignatureFromImage(imgElement) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 40;
+            canvas.height = 40;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(imgElement, 0, 0, 40, 40);
+            const data = ctx.getImageData(8, 8, 24, 24).data;
+            let r = 0, g = 0, b = 0, count = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                r += data[i];
+                g += data[i + 1];
+                b += data[i + 2];
+                count++;
+            }
+            return [Math.round(r / count), Math.round(g / count), Math.round(b / count)];
+        }
+
+        async function togglePosCamera() {
+            const video = document.getElementById('pos-video');
+            const placeholder = document.getElementById('camera-placeholder');
+            const overlay = document.getElementById('camera-overlay');
+            const btnText = document.getElementById('btn-camera-text');
+
+            if (state.posStream) {
+                state.posStream.getTracks().forEach(t => t.stop());
+                state.posStream = null;
+                clearInterval(state.scanInterval);
+                video.classList.add('hidden');
+                overlay.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                btnText.textContent = "Limen Kamera";
+                showToast("Kamera a etenn.", "info");
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } }
+                });
+                state.posStream = stream;
+                video.srcObject = stream;
+                video.classList.remove('hidden');
+                overlay.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                btnText.textContent = "Etenn Kamera";
+                showToast("Kamera limen! Mete yon pwodwi devan l.", "success");
+
+                // Continuous real-time visual recognition loop (every 1.2s)
+                state.scanInterval = setInterval(() => {
+                    scanSingleFrameNow(true);
+                }, 1200);
+            } catch (err) {
+                showToast("Pa ka jwenn kamera sou òdinatè a. Itilize 'Tès Demo' oswa verifye pèmisyon kamera a.", "error");
+            }
+        }
+
+        async function scanSingleFrameNow(isAuto = false) {
+            const video = document.getElementById('pos-video');
+            if (!state.posStream || video.readyState < 2) {
+                if (!isAuto) openSimulationModal();
+                return;
+            }
+
+            // 1. Check Native BarcodeDetector API if supported in Windows Chrome/Edge
+            if ('BarcodeDetector' in window) {
+                try {
+                    const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'qr_code', 'upc_a'] });
+                    const barcodes = await detector.detect(video);
+                    if (barcodes.length > 0) {
+                        const code = barcodes[0].rawValue;
+                        const matched = state.products.find(p => p.barcode.toLowerCase() === code.toLowerCase());
+                        if (matched) {
+                            displayRecognizedProduct(matched, 99, "Kòd Bar Detekte");
+                            return;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // 2. Visual Signature Matching against registered product photos/signatures
+            const canvas = document.getElementById('pos-canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, 64, 64);
+            const data = ctx.getImageData(16, 16, 32, 32).data;
+
+            let r = 0, g = 0, b = 0, count = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                r += data[i];
+                g += data[i + 1];
+                b += data[i + 2];
+                count++;
+            }
+            const curSig = [r / count, g / count, b / count];
+
+            // Compare Euclidean color distance with registered products that have images or signatures
+            let bestProduct = null;
+            let bestScore = 0;
+
+            state.products.forEach(prod => {
+                if (prod.signature && prod.signature.length === 3) {
+                    const dist = Math.sqrt(
+                        Math.pow(curSig[0] - prod.signature[0], 2) +
+                        Math.pow(curSig[1] - prod.signature[1], 2) +
+                        Math.pow(curSig[2] - prod.signature[2], 2)
+                    );
+                    // Max possible RGB distance is ~441. Convert to confidence %
+                    const confidence = Math.max(0, Math.round(100 - (dist / 2.2)));
+                    // Prioritize products that have actual captured photos
+                    const bonus = prod.image ? 8 : 0;
+                    if (confidence + bonus > bestScore) {
+                        bestScore = Math.min(98, confidence + bonus);
+                        bestProduct = prod;
+                    }
+                }
+            });
+
+            if (bestProduct && bestScore >= 72) {
+                displayRecognizedProduct(bestProduct, bestScore, "Rekonèsans Vizyèl Kamera");
+            } else if (!isAuto) {
+                showToast("Pwodwi a pa klè devan kamera a. Eseye pwoche l pi pre oswa itilize Rekonèsans AI.", "info");
+            }
+        }
+
+        // AI-powered Visual Product Identification using Gemini API
+        async function aiSmartIdentify() {
+            const video = document.getElementById('pos-video');
+            if (!state.posStream || video.readyState < 2) {
+                showToast("Limen kamera a dabò pou w ka itilize Rekonèsans AI!", "error");
+                return;
+            }
+
+            const btn = document.getElementById('btn-ai-scan');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Ap Analize...`;
+
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 480;
+                canvas.height = 360;
+                canvas.getContext('2d').drawImage(video, 0, 0, 480, 360);
+                const base64Image = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+
+                const catalogList = state.products.map(p => ({ id: p.id, name: p.name, category: p.category, price: p.price }));
+                const prompt = `Ou se sistèm rekonèsans pwodwi pou magazen 'Entreprise Lakay' an Ayiti. Gade imaj kamera sa a epi konpare l ak lis pwodwi ki nan magazen an: ${JSON.stringify(catalogList)}. Reponn SÈLMAN an JSON ak fòma sa a: {"matchedId": "id pwodwi a oswa null si pa gen okenn", "confidence": 95, "detectedLabel": "sa ou wè nan imaj la"}.`;
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            role: "user",
+                            parts: [
+                                { text: prompt },
+                                { inlineData: { mimeType: "image/jpeg", data: base64Image } }
+                            ]
+                        }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+
+                const result = await response.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (text) {
+                    const parsed = JSON.parse(text);
+                    const matched = state.products.find(p => p.id === parsed.matchedId);
+                    if (matched) {
+                        displayRecognizedProduct(matched, parsed.confidence || 92, "AI Gemini Vision");
+                        showToast(`AI idantifye: ${matched.name}!`, "success");
+                    } else {
+                        showToast(`AI wè: "${parsed.detectedLabel || 'Objè enkoni'}", men li pa nan lis pwodwi ou yo.`, "info");
+                    }
+                }
+            } catch (err) {
+                // Fallback to local visual scan if offline
+                scanSingleFrameNow(false);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        }
+
+        function displayRecognizedProduct(product, confidence, methodLabel) {
+            const box = document.getElementById('recognition-result-box');
+            const imgHtml = product.image
+                ? `<img src="${product.image}" class="w-14 h-14 rounded-xl object-cover border border-emerald-300 shrink-0">`
+                : `<div class="w-14 h-14 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-box-open"></i></div>`;
+
+            box.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                        <i class="fa-solid fa-check-circle mr-1"></i> ${methodLabel} (${confidence}%)
+                    </span>
+                    <span class="text-[11px] font-semibold text-slate-500">Stòk: ${product.stock}</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    ${imgHtml}
+                    <div class="flex-1 min-w-0">
+                        <div class="font-extrabold text-slate-900 text-sm truncate">${product.name}</div>
+                        <div class="text-lg font-extrabold text-emerald-600">${formatHTG(product.price)}</div>
+                    </div>
+                    <button onclick="addToCart('${product.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2.5 rounded-xl shadow transition shrink-0">
+                        <i class="fa-solid fa-cart-plus mr-1"></i> Ajoute
+                    </button>
+                </div>
+            `;
+        }
+
+        function openSimulationModal() {
+            const list = document.getElementById('simulation-product-list');
+            list.innerHTML = state.products.map(p => `
+                <button onclick="simulateRecognition('${p.id}')" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 flex items-center justify-between transition">
+                    <div class="flex items-center gap-2.5">
+                        ${p.image ? `<img src="${p.image}" class="w-9 h-9 rounded-lg object-cover">` : `<div class="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500"><i class="fa-solid fa-box"></i></div>`}
+                        <div>
+                            <div class="font-bold text-xs text-slate-900">${p.name}</div>
+                            <div class="text-[11px] text-slate-500">${p.barcode}</div>
+                        </div>
+                    </div>
+                    <span class="font-extrabold text-xs text-emerald-700">${formatHTG(p.price)}</span>
+                </button>
+            `).join('');
+            document.getElementById('modal-simulation').classList.remove('hidden');
+        }
+
+        function simulateRecognition(productId) {
+            const prod = state.products.find(p => p.id === productId);
+            if (prod) {
+                displayRecognizedProduct(prod, 96, "Similasyon Kamera");
+                addToCart(prod.id);
+            }
+            document.getElementById('modal-simulation').classList.add('hidden');
+        }
+
+        // -------------------------------------------------------------
+        // 5. POS PRODUCT GRID & SHOPPING CART LOGIC
+        // -------------------------------------------------------------
+        function renderPosCategories() {
+            const categories = ['Tout', ...new Set(state.products.map(p => p.category))];
+            const container = document.getElementById('pos-category-filters');
+            container.innerHTML = categories.map(cat => {
+                const active = state.selectedCategory === cat;
+                return `<button onclick="selectCategory('${cat}')" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${cat}</button>`;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            state.selectedCategory = cat;
+            renderPosCategories();
+            renderPosProductGrid();
+        }
+
+        function renderPosProductGrid() {
+            const query = (document.getElementById('pos-search-input')?.value || '').toLowerCase();
+            const filtered = state.products.filter(p => {
+                const matchCat = state.selectedCategory === 'Tout' || p.category === state.selectedCategory;
+                const matchText = p.name.toLowerCase().includes(query) || (p.barcode || '').toLowerCase().includes(query);
+                return matchCat && matchText;
+            });
+
+            const grid = document.getElementById('pos-product-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-400 text-sm">Okenn pwodwi pa jwenn.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const outOfStock = p.stock <= 0;
+                return `
+                    <div onclick="${outOfStock ? '' : `addToCart('${p.id}')`}" class="group rounded-xl border ${outOfStock ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed' : 'border-slate-200 bg-white hover:border-emerald-500 hover:shadow-md cursor-pointer'} p-3 flex flex-col justify-between transition">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                ${p.image
+                                    ? `<img src="${p.image}" class="w-12 h-12 rounded-lg object-cover border border-slate-200">`
+                                    : `<div class="w-12 h-12 rounded-lg bg-slate-100 text-slate-500 group-hover:bg-emerald-50 group-hover:text-emerald-600 flex items-center justify-center text-lg transition"><i class="fa-solid fa-box"></i></div>`
+                                }
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${p.stock <= 5 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">
+                                    Stòk: ${p.stock}
+                                </span>
+                            </div>
+                            <div class="font-bold text-slate-900 text-xs sm:text-sm line-clamp-2 leading-snug">${p.name}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">${p.barcode || ''}</div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+                            <span class="font-extrabold text-emerald-700 text-sm">${formatHTG(p.price)}</span>
+                            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center text-xs transition">
+                                <i class="fa-solid fa-plus"></i>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addToCart(productId) {
+            const product = state.products.find(p => p.id === productId);
+            if (!product) return;
+            if (product.stock <= 0) {
+                showToast(`Pwodwi "${product.name}" fini nan stòk!`, "error");
+                return;
+            }
+
+            const existing = state.cart.find(item => item.productId === productId);
+            if (existing) {
+                if (existing.qty + 1 > product.stock) {
+                    showToast(`Pa gen plis pase ${product.stock} inite disponib pou "${product.name}".`, "error");
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                state.cart.push({
+                    productId: product.id,
+                    name: product.name,
+                    price: product.price,
+                    qty: 1
+                });
+            }
+            renderCart();
+            showToast(`+1 ${product.name} ajoute nan panye a`, "success");
+        }
+
+        function updateCartQty(productId, delta) {
+            const index = state.cart.findIndex(i => i.productId === productId);
+            if (index === -1) return;
+
+            const product = state.products.find(p => p.id === productId);
+            const newQty = state.cart[index].qty + delta;
+
+            if (newQty <= 0) {
+                state.cart.splice(index, 1);
+            } else if (product && newQty > product.stock) {
+                showToast(`Stòk maksimòm lan se ${product.stock}.`, "error");
+                return;
+            } else {
+                state.cart[index].qty = newQty;
+            }
+            renderCart();
+        }
+
+        function clearCart() {
+            state.cart = [];
+            document.getElementById('cash-tendered-input').value = '';
+            renderCart();
+        }
+
+        function getCartTotal() {
+            return state.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items-container');
+            const totalUnits = state.cart.reduce((s, i) => s + i.qty, 0);
+            document.getElementById('cart-item-count-label').textContent = `${totalUnits} atik chwazi`;
+
+            if (state.cart.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-10 text-slate-400">
+                        <i class="fa-solid fa-basket-shopping text-4xl mb-2 text-slate-200"></i>
+                        <p class="text-sm font-semibold text-slate-500">Panye a vid</p>
+                        <p class="text-xs mt-1">Eskane yon pwodwi ak kamera a oswa klike sou li agoch la.</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = state.cart.map(item => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-slate-900 text-xs sm:text-sm truncate">${item.name}</div>
+                            <div class="text-xs text-slate-500">${formatHTG(item.price)} x ${item.qty}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="updateCartQty('${item.productId}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700">-</button>
+                            <span class="w-6 text-center font-extrabold text-xs">${item.qty}</span>
+                            <button onclick="updateCartQty('${item.productId}', 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-700">+</button>
+                        </div>
+                        <div class="font-extrabold text-slate-900 text-xs sm:text-sm w-24 text-right">
+                            ${formatHTG(item.price * item.qty)}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const total = getCartTotal();
+            document.getElementById('cart-subtotal').textContent = formatHTG(total);
+            document.getElementById('cart-total').textContent = formatHTG(total);
+            calculateChange();
+        }
+
+        function setExactCash() {
+            const total = getCartTotal();
+            document.getElementById('cash-tendered-input').value = total > 0 ? total : '';
+            calculateChange();
+        }
+
+        function calculateChange() {
+            const total = getCartTotal();
+            const tendered = parseFloat(document.getElementById('cash-tendered-input').value) || 0;
+            const change = Math.max(0, tendered - total);
+            document.getElementById('change-due-display').textContent = formatHTG(change);
+        }
+
+        function completeSale() {
+            if (state.cart.length === 0) {
+                showToast("Ajoute omwen yon pwodwi nan panye a anvan w valide vant lan!", "error");
+                return;
+            }
+
+            const total = getCartTotal();
+            const tenderedInput = document.getElementById('cash-tendered-input').value;
+            const tendered = tenderedInput === '' ? total : parseFloat(tenderedInput);
+
+            if (tendered < total) {
+                showToast(`Kòb kliyan an bay la (${formatHTG(tendered)}) pi piti pase total la (${formatHTG(total)})!`, "error");
+                return;
+            }
+
+            const change = tendered - total;
+
+            // 1. Deduct stock from inventory
+            state.cart.forEach(item => {
+                const prod = state.products.find(p => p.id === item.productId);
+                if (prod) {
+                    prod.stock = Math.max(0, prod.stock - item.qty);
+                }
+            });
+
+            // 2. Create Sale Record
+            const receiptNumber = 'EL-' + String(state.sales.length + 1001);
+            const saleRecord = {
+                id: receiptNumber,
+                date: new Date().toISOString(),
+                items: state.cart.map(i => ({ ...i })),
+                total: total,
+                paid: tendered,
+                change: change
+            };
+            state.sales.unshift(saleRecord);
+
+            // 3. Add total sale amount to Cash Drawer ('Kantite Kòb ki nan Kès la')
+            state.cashBalance += total;
+            state.cashLogs.unshift({
+                id: Date.now(),
+                type: 'in',
+                amount: total,
+                note: `Vant Resi #${receiptNumber} (${state.cart.length} atik)`,
+                date: saleRecord.date
+            });
+
+            // 4. Persist & Reset Cart
+            state.cart = [];
+            document.getElementById('cash-tendered-input').value = '';
+            saveState();
+
+            showToast(`Vant #${receiptNumber} anrejistre! +${formatHTG(total)} nan kès la.`, "success");
+            openReceiptModal(saleRecord);
+        }
+
+        // -------------------------------------------------------------
+        // 6. RECEIPT MODAL & PRINTING
+        // -------------------------------------------------------------
+        function openReceiptModal(sale) {
+            document.getElementById('rec-date').textContent = 'Dat: ' + formatDateTime(sale.date);
+            document.getElementById('rec-id').textContent = 'Resi #: ' + sale.id;
+            document.getElementById('rec-items').innerHTML = sale.items.map(i => `
+                <div class="flex justify-between">
+                    <span>${i.qty}x ${i.name}</span>
+                    <span>${formatHTG(i.price * i.qty)}</span>
+                </div>
+            `).join('');
+            document.getElementById('rec-total').textContent = formatHTG(sale.total);
+            document.getElementById('rec-paid').textContent = formatHTG(sale.paid);
+            document.getElementById('rec-change').textContent = formatHTG(sale.change);
+            document.getElementById('modal-receipt').classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('modal-receipt').classList.add('hidden');
+        }
+
+        function viewReceiptById(saleId) {
+            const sale = state.sales.find(s => s.id === saleId);
+            if (sale) openReceiptModal(sale);
+        }
+
+        // -------------------------------------------------------------
+        // 7. DASHBOARD & CASH DRAWER ADJUSTMENTS
+        // -------------------------------------------------------------
+        function renderDashboard() {
+            document.getElementById('dash-cash-balance').textContent = formatHTG(state.cashBalance);
+
+            const todayStr = new Date().toDateString();
+            const todaySales = state.sales.filter(s => new Date(s.date).toDateString() === todayStr);
+            const todayTotal = todaySales.reduce((sum, s) => sum + s.total, 0);
+            const allTimeTotal = state.sales.reduce((sum, s) => sum + s.total, 0);
+            const totalUnits = state.products.reduce((sum, p) => sum + p.stock, 0);
+            const lowStockCount = state.products.filter(p => p.stock <= 5).length;
+
+            document.getElementById('dash-today-sales').textContent = formatHTG(todayTotal);
+            document.getElementById('dash-today-count').textContent = `${todaySales.length} tranzaksyon jodi a`;
+            document.getElementById('dash-alltime-sales').textContent = formatHTG(allTimeTotal);
+            document.getElementById('dash-alltime-count').textContent = `${state.sales.length} vant anrejistre`;
+            document.getElementById('dash-total-products').textContent = state.products.length;
+            document.getElementById('dash-total-units').textContent = `${totalUnits} inite disponib`;
+            document.getElementById('dash-low-stock').textContent = lowStockCount;
+
+            // Recent Sales list
+            const recentContainer = document.getElementById('dash-recent-sales-list');
+            if (state.sales.length === 0) {
+                recentContainer.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Poko gen okenn vant ki fèt.</p>`;
+            } else {
+                recentContainer.innerHTML = state.sales.slice(0, 5).map(s => `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <div>
+                            <div class="font-bold text-xs text-slate-900">${s.id} &bull; <span class="text-slate-500 font-normal">${formatDateTime(s.date)}</span></div>
+                            <div class="text-xs text-slate-600 mt-0.5">${s.items.map(i => `${i.qty}x ${i.name}`).join(', ')}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-extrabold text-xs text-emerald-700">${formatHTG(s.total)}</div>
+                            <button onclick="viewReceiptById('${s.id}')" class="text-[11px] text-blue-600 hover:underline">Wè Resi</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Cash Drawer Logs
+            const logsContainer = document.getElementById('dash-cash-logs-list');
+            logsContainer.innerHTML = state.cashLogs.slice(0, 15).map(l => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 text-xs">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center ${l.type === 'in' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                            <i class="fa-solid ${l.type === 'in' ? 'fa-arrow-down' : 'fa-arrow-up'}"></i>
+                        </span>
+                        <div>
+                            <div class="font-semibold text-slate-800">${l.note}</div>
+                            <div class="text-[10px] text-slate-400">${formatDateTime(l.date)}</div>
+                        </div>
+                    </div>
+                    <span class="font-extrabold ${l.type === 'in' ? 'text-emerald-600' : 'text-rose-600'}">
+                        ${l.type === 'in' ? '+' : '-'}${formatHTG(l.amount)}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function openCashAdjustModal(type) {
+            document.getElementById('cash-adjust-type').value = type;
+            document.getElementById('modal-cash-title').textContent = type === 'add' ? 'Ajoute Kòb nan Kès la' : 'Retire Kòb nan Kès la (Depans)';
+            document.getElementById('cash-adjust-amount').value = '';
+            document.getElementById('cash-adjust-note').value = '';
+            document.getElementById('modal-cash').classList.remove('hidden');
+        }
+
+        function closeCashAdjustModal() {
+            document.getElementById('modal-cash').classList.add('hidden');
+        }
+
+        function submitCashAdjustment(e) {
+            e.preventDefault();
+            const type = document.getElementById('cash-adjust-type').value;
+            const amount = parseFloat(document.getElementById('cash-adjust-amount').value) || 0;
+            const note = document.getElementById('cash-adjust-note').value.trim();
+
+            if (amount <= 0) return;
+            if (type === 'withdraw' && amount > state.cashBalance) {
+                showToast("Ou pa ka retire plis kòb pase sa ki nan kès la!", "error");
+                return;
+            }
+
+            if (type === 'add') {
+                state.cashBalance += amount;
+            } else {
+                state.cashBalance -= amount;
+            }
+
+            state.cashLogs.unshift({
+                id: Date.now(),
+                type: type === 'add' ? 'in' : 'out',
+                amount: amount,
+                note: note,
+                date: new Date().toISOString()
+            });
+
+            saveState();
+            closeCashAdjustModal();
+            showToast(type === 'add' ? `+${formatHTG(amount)} ajoute nan kès la.` : `-${formatHTG(amount)} retire nan kès la.`, "success");
+        }
+
+        // -------------------------------------------------------------
+        // 8. PRODUCT REGISTRATION & INVENTORY MANAGEMENT
+        // -------------------------------------------------------------
+        let currentModalImageBase64 = '';
+        let currentModalSignature = [120, 140, 160];
+
+        function openProductModal(productId = null) {
+            const form = document.getElementById('product-form');
+            form.reset();
+            stopRegCamera();
+
+            if (productId) {
+                const p = state.products.find(item => item.id === productId);
+                if (!p) return;
+                document.getElementById('modal-product-title').textContent = "Modifye Pwodwi a";
+                document.getElementById('prod-id').value = p.id;
+                document.getElementById('prod-name').value = p.name;
+                document.getElementById('prod-category').value = p.category;
+                document.getElementById('prod-barcode').value = p.barcode || '';
+                document.getElementById('prod-price').value = p.price;
+                document.getElementById('prod-stock').value = p.stock;
+                currentModalImageBase64 = p.image || '';
+                currentModalSignature = p.signature || [120, 140, 160];
+            } else {
+                document.getElementById('modal-product-title').textContent = "Ajoute yon Nouvo Pwodwi";
+                document.getElementById('prod-id').value = '';
+                document.getElementById('prod-barcode').value = 'EL-' + (1000 + state.products.length + 1);
+                currentModalImageBase64 = '';
+                currentModalSignature = [120, 140, 160];
+            }
+
+            updateModalImagePreview();
+            document.getElementById('modal-product').classList.remove('hidden');
+        }
+
+        function closeProductModal() {
+            stopRegCamera();
+            document.getElementById('modal-product').classList.add('hidden');
+        }
+
+        function updateModalImagePreview() {
+            const img = document.getElementById('prod-image-preview');
+            const empty = document.getElementById('prod-image-empty');
+            if (currentModalImageBase64) {
+                img.src = currentModalImageBase64;
+                img.classList.remove('hidden');
+                empty.classList.add('hidden');
+            } else {
+                img.classList.add('hidden');
+                empty.classList.remove('hidden');
+            }
+        }
+
+        async function startRegCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                state.regStream = stream;
+                const video = document.getElementById('reg-video');
+                video.srcObject = stream;
+                document.getElementById('reg-camera-box').classList.remove('hidden');
+            } catch (err) {
+                showToast("Pa ka ouvri kamera a. Chwazi yon foto sou òdinatè a pito.", "error");
+            }
+        }
+
+        function stopRegCamera() {
+            if (state.regStream) {
+                state.regStream.getTracks().forEach(t => t.stop());
+                state.regStream = null;
+            }
+            document.getElementById('reg-camera-box').classList.add('hidden');
+        }
+
+        function captureRegPhoto() {
+            const video = document.getElementById('reg-video');
+            const canvas = document.createElement('canvas');
+            canvas.width = 240;
+            canvas.height = 240;
+            canvas.getContext('2d').drawImage(video, 0, 0, 240, 240);
+            currentModalImageBase64 = canvas.toDataURL('image/jpeg', 0.75);
+            currentModalSignature = extractColorSignatureFromImage(canvas);
+            updateModalImagePreview();
+            stopRegCamera();
+            showToast("Foto pwodwi a anrejistre pou rekonèsans kamera a!", "success");
+        }
+
+        function handleProductImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 240;
+                    canvas.height = 240;
+                    canvas.getContext('2d').drawImage(img, 0, 0, 240, 240);
+                    currentModalImageBase64 = canvas.toDataURL('image/jpeg', 0.75);
+                    currentModalSignature = extractColorSignatureFromImage(canvas);
+                    updateModalImagePreview();
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value.trim();
+            const category = document.getElementById('prod-category').value;
+            const barcode = document.getElementById('prod-barcode').value.trim();
+            const price = parseFloat(document.getElementById('prod-price').value) || 0;
+            const stock = parseInt(document.getElementById('prod-stock').value) || 0;
+
+            if (id) {
+                const index = state.products.findIndex(p => p.id === id);
+                if (index !== -1) {
+                    state.products[index] = {
+                        ...state.products[index],
+                        name, category, barcode, price, stock,
+                        image: currentModalImageBase64,
+                        signature: currentModalSignature
+                    };
+                }
+                showToast(`Pwodwi "${name}" modifye avèk siksè!`, "success");
+            } else {
+                state.products.unshift({
+                    id: 'prod_' + Date.now(),
+                    name, category, barcode, price, stock,
+                    image: currentModalImageBase64,
+                    signature: currentModalSignature
+                });
+                showToast(`Nouvo pwodwi "${name}" anrejistre!`, "success");
+            }
+
+            saveState();
+            closeProductModal();
+        }
+
+        function deleteProduct(productId) {
+            const prod = state.products.find(p => p.id === productId);
+            if (!prod) return;
+            state.products = state.products.filter(p => p.id !== productId);
+            saveState();
+            showToast(`Pwodwi "${prod.name}" efase.`, "info");
+        }
+
+        function renderInventoryTable() {
+            const query = (document.getElementById('inventory-search')?.value || '').toLowerCase();
+            const filtered = state.products.filter(p =>
+                p.name.toLowerCase().includes(query) ||
+                p.category.toLowerCase().includes(query) ||
+                (p.barcode || '').toLowerCase().includes(query)
+            );
+
+            const tbody = document.getElementById('inventory-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Okenn pwodwi pa jwenn.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4">
+                        ${p.image
+                            ? `<img src="${p.image}" class="w-11 h-11 rounded-xl object-cover border border-slate-200">`
+                            : `<div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center"><i class="fa-solid fa-box"></i></div>`
+                        }
+                    </td>
+                    <td class="py-3 px-4 font-bold text-slate-900">${p.name}</td>
+                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${p.category}</span></td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-600">${p.barcode || '-'}</td>
+                    <td class="py-3 px-4 font-extrabold text-emerald-700">${formatHTG(p.price)}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.stock <= 5 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                            ${p.stock} inite
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-right space-x-1">
+                        <button onclick="openProductModal('${p.id}')" class="p-2 rounded-lg text-blue-600 hover:bg-blue-50" title="Modifye">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteProduct('${p.id}')" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50" title="Efase">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // -------------------------------------------------------------
+        // 9. SALES HISTORY & DATA EXPORT (CSV / JSON)
+        // -------------------------------------------------------------
+        function renderSalesHistory() {
+            const tbody = document.getElementById('sales-history-body');
+            if (state.sales.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">Poko gen okenn vant anrejistre.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = state.sales.map(s => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3.5 px-4 font-mono font-bold text-slate-900">${s.id}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-600">${formatDateTime(s.date)}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-700 max-w-xs">
+                        ${s.items.map(i => `<span class="inline-block bg-slate-100 px-2 py-0.5 rounded mr-1 mb-1 font-medium">${i.qty}x ${i.name}</span>`).join('')}
+                    </td>
+                    <td class="py-3.5 px-4 font-extrabold text-emerald-700">${formatHTG(s.total)}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-700">${formatHTG(s.paid)}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-700">${formatHTG(s.change)}</td>
+                    <td class="py-3.5 px-4 text-right">
+                        <button onclick="viewReceiptById('${s.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold">
+                            <i class="fa-solid fa-print mr-1"></i> Resi
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function exportSalesCSV() {
+            if (state.sales.length === 0) {
+                showToast("Pa gen okenn vant pou ekspòte.", "info");
+                return;
+            }
+            const headers = ["Nimewo Resi", "Dat ak Le", "Pwodwi yo", "Total (HTG)", "Kob Resevwa (HTG)", "Monnen Remet (HTG)"];
+            const rows = state.sales.map(s => [
+                s.id,
+                formatDateTime(s.date),
+                `"${s.items.map(i => `${i.qty}x ${i.name}`).join('; ')}"`,
+                s.total.toFixed(2),
+                s.paid.toFixed(2),
+                s.change.toFixed(2)
+            ]);
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+            const link = document.createElement("a");
+            link.setAttribute("href", encodeURI(csvContent));
+            link.setAttribute("download", `Entreprise_Lakay_Vant_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            showToast("Rapò vant yo telechaje!", "success");
+        }
+
+        function exportBackupJSON() {
+            const backup = {
+                business: "Entreprise Lakay - Nan Jacques, La Tortue",
+                exportedAt: new Date().toISOString(),
+                products: state.products,
+                sales: state.sales,
+                cashBalance: state.cashBalance,
+                cashLogs: state.cashLogs
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Sovgad_Entreprise_Lakay_${new Date().toISOString().slice(0,10)}.json`;
+            link.click();
+            showToast("Fichye sovgad la anrejistre sou òdinatè w!", "success");
+        }
+
+        function importBackupJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = JSON.parse(evt.target.result);
+                    if (data.products && Array.isArray(data.products)) {
+                        state.products = data.products;
+                        state.sales = data.sales || [];
+                        state.cashBalance = typeof data.cashBalance === 'number' ? data.cashBalance : state.cashBalance;
+                        state.cashLogs = data.cashLogs || state.cashLogs;
+                        saveState();
+                        showToast("Sovgad la chaje avèk siksè!", "success");
+                    }
+                } catch (err) {
+                    showToast("Fichye sovgad la pa valid.", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // -------------------------------------------------------------
+        // 10. TOAST NOTIFICATIONS & INITIALIZATION
+        // -------------------------------------------------------------
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2.5 transform transition-all duration-300 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Boot application on window load
+        window.onload = function() {
+            setupPWA();
+            loadState();
+            updateAllUI();
+        };
+    </script>
+</body>
+</html>
